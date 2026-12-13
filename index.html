@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Vinn Blocks</title>
+<style>
+:root{--bg:#101827;--panel:#192538;--panel2:#223249;--text:#f4f7fb;--muted:#9eacc0;--accent:#69d5ff;--cell:#26374d;--line:#344960}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+body{min-height:100dvh;display:flex;justify-content:center;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.app{width:min(100%,560px);min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:10px}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#62dcff,#637dff);display:grid;place-items:center;color:#0b1727;font-weight:1000;font-size:23px;box-shadow:0 6px 18px #3e8eff40}
+h1{font-size:23px;letter-spacing:-.7px;margin:0}.tagline{font-size:11px;color:var(--muted);margin-top:1px;letter-spacing:1.5px;text-transform:uppercase}
+.iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:18px}
+.scorebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scorebox{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px 14px}
+.scorebox span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.scorebox strong{font-size:25px;line-height:1.25;font-variant-numeric:tabular-nums}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.difficulty{display:flex;background:var(--panel);border:1px solid var(--line);padding:4px;border-radius:12px;gap:3px;flex:1}
+.difficulty button{flex:1;background:transparent;color:var(--muted);font-size:12px;padding:8px 4px;border-radius:8px}
+.difficulty button.active{background:#344a65;color:white;font-weight:700}
+.newgame{background:#263b55;border:1px solid #45617e;border-radius:11px;padding:10px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.status{color:var(--muted);font-size:12px;text-align:center;min-height:16px}
+.board-wrap{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:9px;box-shadow:0 12px 30px #0003}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;aspect-ratio:1/1;touch-action:manipulation}
+.cell{background:var(--cell);border-radius:5px;min-width:0;position:relative;transition:background .08s,transform .08s}
+.cell.filled{background:var(--c,#4dc6f5);box-shadow:inset 0 -3px 0 #0002,inset 0 1px 0 #ffffff35}
+.cell.preview{background:#6dd9ff88;outline:1px solid #b5efff}
+.cell.invalid{background:#ff657688}
+.pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:112px}
+.piece-slot{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;min-height:105px;padding:8px;touch-action:none;position:relative}
+.piece-slot.selected{border-color:var(--accent);box-shadow:0 0 0 2px #69d5ff30}
+.piece-slot.used{opacity:.22}
+.piece-grid{display:grid;gap:3px;pointer-events:none}
+.piece-cell{width:clamp(12px,4.2vw,20px);height:clamp(12px,4.2vw,20px);border-radius:4px;background:var(--piece-color);box-shadow:inset 0 -2px 0 #0002,inset 0 1px 0 #ffffff40}
+.piece-cell.empty{background:transparent;box-shadow:none}
+.hint{text-align:center;color:var(--muted);font-size:11px;margin-top:-5px}
+.bottom{display:flex;gap:8px}
+.bottom button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 8px;font-size:12px;font-weight:650}
+.overlay{position:fixed;inset:0;background:#07101dcc;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.overlay.show{display:flex}
+.modal{width:min(100%,390px);background:#1b2a40;border:1px solid #405672;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009;max-height:85dvh;overflow:auto}
+.modal h2{margin:0 0 8px;font-size:23px}.modal p{color:var(--muted);font-size:13px;line-height:1.5}
+.modal-actions{display:flex;gap:8px;margin-top:18px}.primary{background:linear-gradient(135deg,#65d8ff,#7388ff);color:#091729;font-weight:800}.modal-actions button{flex:1;border-radius:11px;padding:12px}
+.leader-list{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.leader-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;background:#253750;padding:10px 12px;border-radius:10px;font-size:13px}
+.rank{color:#8edfff;font-weight:800}.leader-row small{color:var(--muted);display:block}.leader-row b{font-variant-numeric:tabular-nums}
+.name-input{width:100%;background:#101b2b;border:1px solid #405672;border-radius:10px;color:white;padding:12px;font:inherit;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#e8f7ff;color:#10243a;border-radius:99px;padding:10px 16px;font-size:12px;font-weight:750;opacity:0;transition:.2s;pointer-events:none;z-index:30;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:520px){.app{padding-top:22px}.board{gap:5px}.cell{border-radius:6px}.pieces{min-height:125px}.piece-slot{min-height:118px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+ <div class="brand"><div class="logo">V</div><div><h1>Vinn Blocks</h1><div class="tagline">Denk · Leg · Knack den Rekord</div></div></div>
+ <button class="iconbtn" id="leaderBtn" aria-label="Bestenliste">🏆</button>
+</header>
+<section class="scorebar">
+ <div class="scorebox"><span>Punkte</span><strong id="score">0</strong></div>
+ <div class="scorebox"><span>Rekord · <i id="recordMode">Normal</i></span><strong id="best">0</strong></div>
+</section>
+<div class="controls">
+ <div class="difficulty" aria-label="Schwierigkeitsgrad">
+  <button data-mode="easy">Leicht</button><button data-mode="normal" class="active">Normal</button><button data-mode="hard">Schwer</button>
+ </div>
+ <button class="newgame" id="newGame">↻ Neues Spiel</button>
+</div>
+<div class="status" id="status">Wähle einen Stein und platziere ihn auf dem Spielfeld.</div>
+<div class="board-wrap"><div class="board" id="board" aria-label="Spielfeld"></div></div>
+<div class="pieces" id="pieces" aria-label="Verfügbare Bausteine"></div>
+<div class="hint">Stein antippen, dann ein Feld auswählen – oder direkt ziehen.</div>
+<div class="bottom">
+ <button id="rulesBtn">ⓘ Spielregeln</button><button id="soundBtn">♪ Sound: Aus</button>
+</div>
+</main>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+'use strict';
+const SIZE=10, COLORS=['#55c9f4','#ffbd59','#9b8cff','#65d69b','#ff7d9a','#63a6ff','#f08bd4'];
+const SHAPES=[
+ [[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],
+ [[0,0],[0,1],[1,0],[1,1]],
+ [[0,0],[0,1],[0,2],[1,0]],[[0,0],[1,0],[2,0],[2,1]],
+ [[0,0],[1,0],[1,1],[2,1]],[[0,1],[1,0],[1,1],[2,0]],
+ [[0,0],[0,1],[0,2],[1,1]],[[0,1],[1,0],[1,1],[1,2]],
+ [[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],
+ [[0,0],[1,0],[2,0],[3,0],[4,0]],[[0,0],[0,1],[0,2],[0,3],[0,4]],
+ [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],
+ [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+ [[0,0],[1,0],[2,0],[2,1],[2,2]],[[0,0],[0,1],[0,2],[1,2],[2,2]],
+ [[0,0],[1,0],[1,1],[1,2],[2,2]],[[0,2],[1,0],[1,1],[1,2],[2,0]]
+];
+const modeNames={easy:'Leicht',normal:'Normal',hard:'Schwer'};
+const modeShapeCount={easy:12,normal:19,hard:SHAPES.length};
+let board=[],score=0,mode='normal',pieces=[],selected=-1,gameOver=false,dragging=null,sound=false,audioCtx=null;
+const $=id=>document.getElementById(id);
+const boardEl=$('board'),piecesEl=$('pieces');
+const keyBest=()=>`vinnblocks_best_${mode}`;
+const getBest=()=>Number(localStorage.getItem(keyBest())||0);
+const getLeaders=()=>{try{return JSON.parse(localStorage.getItem('vinnblocks_leaderboard')||'[]')}catch{return[]}};
+const saveLeaders=x=>localStorage.setItem('vinnblocks_leaderboard',JSON.stringify(x.slice(0,10)));
+function beep(freq=520,dur=.07){if(!sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.type='sine';g.gain.value=.045;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch{}}
+function blankBoard(){return Array.from({length:SIZE},()=>Array(SIZE).fill(null))}
+function shapeSize(s){return [Math.max(...s.map(p=>p[0]))+1,Math.max(...s.map(p=>p[1]))+1]}
+function randomPiece(){let pool=SHAPES.slice(0,modeShapeCount[mode]);let s=pool[Math.floor(Math.random()*pool.length)].map(p=>p.slice());return {shape:s,color:COLORS[Math.floor(Math.random()*COLORS.length)],used:false}}
+function newSet(){pieces=[randomPiece(),randomPiece(),randomPiece()];selected=-1;renderPieces()}
+function startGame(){board=blankBoard();score=0;gameOver=false;selected=-1;newSet();renderBoard();updateScore();$('status').textContent='Wähle einen Stein und platziere ihn auf dem Spielfeld.'}
+function updateScore(){ $('score').textContent=score.toLocaleString('de-DE');$('best').textContent=getBest().toLocaleString('de-DE');$('recordMode').textContent=modeNames[mode] }
+function renderBoard(preview=null){
+ boardEl.innerHTML='';
+ for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const el=document.createElement('div');el.className='cell';el.dataset.r=r;el.dataset.c=c;
+  if(board[r][c]){el.classList.add('filled');el.style.setProperty('--c',board[r][c])}
+  if(preview&&preview.cells.some(p=>p[0]===r&&p[1]===c))el.classList.add(preview.valid?'preview':'invalid');
+  boardEl.appendChild(el);
+ }
+}
+function renderPieces(){
+ piecesEl.innerHTML='';
+ pieces.forEach((p,i)=>{
+  const slot=document.createElement('div');slot.className='piece-slot'+(p.used?' used':'')+(selected===i?' selected':'');slot.dataset.i=i;
+  if(!p.used){let [h,w]=shapeSize(p.shape),grid=document.createElement('div');grid.className='piece-grid';grid.style.gridTemplateColumns=`repeat(${w},1fr)`;grid.style.gridTemplateRows=`repeat(${h},1fr)`;
+   for(let r=0;r<h;r++)for(let c=0;c<w;c++){let cell=document.createElement('div');cell.className='piece-cell'+(p.shape.some(q=>q[0]===r&&q[1]===c)?'':' empty');cell.style.setProperty('--piece-color',p.color);grid.appendChild(cell)}
+   slot.appendChild(grid);
+  }
+  slot.addEventListener('pointerdown',e=>{if(p.used||gameOver)return;e.preventDefault();selectPiece(i);dragging={index:i};});
+  slot.addEventListener('pointerup',()=>{});
+  slot.addEventListener('click',()=>{if(!dragging)selectPiece(i);});
+  piecesEl.appendChild(slot);
+ });
+}
+function selectPiece(i){if(pieces[i]?.used||gameOver)return;selected=i;renderPieces();$('status').textContent='Jetzt die gewünschte Startposition auf dem Feld antippen.';beep(400,.04)}
+function canPlace(shape,r,c){return shape.every(([dr,dc])=>r+dr>=0&&r+dr<SIZE&&c+dc>=0&&c+dc<SIZE&&!board[r+dr][c+dc])}
+function previewAt(r,c){if(selected<0||pieces[selected]?.used)return;let cells=pieces[selected].shape.map(([dr,dc])=>[r+dr,c+dc]);let valid=canPlace(pieces[selected].shape,r,c);renderBoard({cells,valid})}
+function place(i,r,c){
+ let p=pieces[i];if(!p||p.used||!canPlace(p.shape,r,c)){beep(150,.08);return false}
+ p.shape.forEach(([dr,dc])=>board[r+dr][c+dc]=p.color);
+ score+=p.shape.length;let cleared=clearLines();if(cleared){score+=cleared*10+Math.max(0,cleared-1)*5;beep(760,.13)}else beep(570,.05);
+ p.used=true;selected=-1;
+ if(score>getBest())localStorage.setItem(keyBest(),String(score));
+ updateScore();renderBoard();renderPieces();
+ if(pieces.every(x=>x.used)){newSet();if(!hasAnyMove()){endGame()} }
+ else if(!hasAnyMove()){endGame()}
+ $('status').textContent=cleared?`${cleared} Reihe${cleared>1?'n':''} gelöscht! +${cleared*10+(Math.max(0,cleared-1)*5)} Bonuspunkte.`:'Gut platziert! Weiter so.';
+ return true;
+}
+function clearLines(){
+ let rows=[],cols=[];
+ for(let r=0;r<SIZE;r++)if(board[r].every(Boolean))rows.push(r);
+ for(let c=0;c<SIZE;c++)if(board.every(row=>row[c]))cols.push(c);
+ rows.forEach(r=>board[r].fill(null));cols.forEach(c=>board.forEach(row=>row[c]=null));
+ return rows.length+cols.length;
+}
+function hasAnyMove(){return pieces.some(p=>!p.used&&p.shape.some(()=>false)===false&&Array.from({length:SIZE},(_,r)=>Array.from({length:SIZE},(_,c)=>canPlace(p.shape,r,c))).some(row=>row.some(Boolean)))}
+function endGame(){
+ gameOver=true;selected=-1;renderPieces();$('status').textContent='Keine passende Platzierung mehr möglich.';
+ const leaders=getLeaders();let qualifies=leaders.length<10||score>(leaders[leaders.length-1]?.score||0);
+ $('modal').innerHTML=`<h2>Spiel vorbei!</h2><p>Dein Ergebnis: <strong style="color:white;font-size:22px">${score.toLocaleString('de-DE')} Punkte</strong><br>Rekord auf ${modeNames[mode]}: ${getBest().toLocaleString('de-DE')}</p>${qualifies?'<label for="playerName">Name für die lokale Bestenliste</label><input class="name-input" id="playerName" maxlength="16" placeholder="Dein Name" value="Spieler">':''}<div class="modal-actions"><button class="primary" id="saveResult">Ergebnis sichern</button><button id="again">Nochmal</button></div>`;
+ showModal();
+ $('saveResult').onclick=()=>{if(qualifies){let name=($('playerName')?.value||'Spieler').trim().slice(0,16)||'Spieler';leaders.push({name,score,mode,date:new Date().toLocaleDateString('de-DE')});leaders.sort((a,b)=>b.score-a.score);saveLeaders(leaders)}hideModal();startGame()};
+ $('again').onclick=()=>{hideModal();startGame()};
+}
+function showModal(){ $('overlay').classList.add('show') }
+function hideModal(){ $('overlay').classList.remove('show') }
+function showToast(t){let el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1500)}
+boardEl.addEventListener('click',e=>{let cell=e.target.closest('.cell');if(!cell||selected<0||gameOver)return;place(selected,+cell.dataset.r,+cell.dataset.c)});
+boardEl.addEventListener('pointermove',e=>{if(selected<0||gameOver)return;let el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(el)previewAt(+el.dataset.r,+el.dataset.c)});
+boardEl.addEventListener('pointerleave',()=>{if(!gameOver)renderBoard()});
+document.addEventListener('pointerup',e=>{if(!dragging)return;let el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');let i=dragging.index;dragging=null;if(el&&!gameOver){let r=+el.dataset.r,c=+el.dataset.c;selected=i;place(i,r,c)}else if(selected<0)selectPiece(i)});
+document.querySelectorAll('.difficulty button').forEach(b=>b.onclick=()=>{if(mode===b.dataset.mode)return;mode=b.dataset.mode;document.querySelectorAll('.difficulty button').forEach(x=>x.classList.toggle('active',x===b));startGame();updateScore()});
+$('newGame').onclick=()=>{if(score>0&&!gameOver&&!confirm('Aktuelles Spiel wirklich beenden und neu starten?'))return;startGame()};
+$('leaderBtn').onclick=()=>{
+ let list=getLeaders();$('modal').innerHTML=`<h2>🏆 Bestenliste</h2><p>Die Ergebnisse werden nur auf diesem Gerät gespeichert.</p><div class="difficulty" id="leaderModes"><button data-mode="all" class="active">Alle</button><button data-mode="easy">Leicht</button><button data-mode="normal">Normal</button><button data-mode="hard">Schwer</button></div><div class="leader-list" id="leaderRows"></div><div class="modal-actions"><button class="primary" id="closeLeader">Schließen</button><button id="clearLeader">Löschen</button></div>`;
+ const draw=filter=>{let rows=list.filter(x=>filter==='all'||x.mode===filter).sort((a,b)=>b.score-a.score).slice(0,10);$('leaderRows').innerHTML=rows.length?rows.map((x,i)=>`<div class="leader-row"><span class="rank">${i+1}.</span><span>${escapeHtml(x.name)}<small>${modeNames[x.mode]||x.mode} · ${x.date||''}</small></span><b>${x.score.toLocaleString('de-DE')}</b></div>`).join(''):'<p>Noch keine Einträge. Spiele eine Runde!</p>'};
+ draw('all');$('leaderModes').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('leaderModes').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));draw(b.dataset.mode)});
+ $('closeLeader').onclick=hideModal;$('clearLeader').onclick=()=>{if(confirm('Gesamte lokale Bestenliste löschen?')){list=[];saveLeaders(list);draw('all')}};
+ showModal();
+};
+$('rulesBtn').onclick=()=>{$('modal').innerHTML='<h2>So funktioniert’s</h2><p>1. Wähle einen der drei Bausteine aus.<br>2. Tippe auf das Feld, an dem die linke obere Ecke des Steins liegen soll. Du kannst den Stein auch ziehen.<br>3. Fülle komplette Reihen oder Spalten. Sie verschwinden und bringen Bonuspunkte.<br>4. Wenn keiner deiner übrigen Steine mehr passt, ist das Spiel vorbei.</p><p><strong>Punkte:</strong> Jeder gesetzte Block bringt 1 Punkt. Eine gelöschte Reihe oder Spalte bringt 10 Bonuspunkte. Mehrere gleichzeitig gelöschte Linien geben Extra-Bonus.</p><p><strong>Schwierigkeit:</strong> Leicht bietet einfachere Formen, Schwer enthält auch größere und komplexere Bausteine.</p><div class="modal-actions"><button class="primary" id="closeRules">Alles klar</button></div>';showModal();$('closeRules').onclick=hideModal};
+$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=`♪ Sound: ${sound?'An':'Aus'}`;if(sound)beep()};
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))hideModal()});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+startGame();
+})();
+</script>
+</body></html>
